@@ -80,6 +80,9 @@ static Uint32 startTime;            /* timestamp of first finger down */
 static SDL_FingerID primaryFinger;
 static float primaryX, primaryY;
 
+/* The cell the last long-press hover went to; -1 before the first. */
+static int inspectCellX = -1, inspectCellY = -1;
+
 static float lastPanX, lastPanY;
 static SDL_FingerID secondFinger;
 static float secondX, secondY;
@@ -1021,6 +1024,42 @@ static void cellFromPixel(float px, float py, int *cx, int *cy) {
     if (*cy >= ROWS) *cy = ROWS - 1;
 }
 
+/* ---- Long press to inspect ---- */
+
+/* Whether SDL already holds a later move of this finger. */
+static boolean laterMoveQueued(SDL_FingerID finger) {
+    SDL_Event queued[32];
+    int count = SDL_PeepEvents(queued, SDL_arraysize(queued), SDL_PEEKEVENT,
+                               SDL_FINGERMOTION, SDL_FINGERMOTION);
+    for (int i = 0; i < count; i++) {
+        if (queued[i].tfinger.fingerId == finger) return true;
+    }
+    return false;
+}
+
+/* Hovers the cell under the inspecting finger. The game takes a path search
+ * and a frame or two of drawing for each hover, longer than a moving finger
+ * takes to report its next position, so sending every move piles them up and
+ * the cursor falls further and further behind. Like mouse motion in
+ * pollBrogueEvent(), only a new cell is sent, and only for the finger's
+ * latest position. */
+static boolean inspectHover(float px, float py, rogueEvent *out) {
+    int cx, cy;
+    cellFromPixel(px, py, &cx, &cy);
+    if ((cx == inspectCellX && cy == inspectCellY)
+            || laterMoveQueued(primaryFinger)) {
+        return false;
+    }
+    inspectCellX = cx;
+    inspectCellY = cy;
+    out->eventType = MOUSE_ENTERED_CELL;
+    out->param1 = cx;
+    out->param2 = cy;
+    out->shiftKey = false;
+    out->controlKey = false;
+    return true;
+}
+
 /* ---- Swipe to move ---- */
 
 /* Only during play: on the title screen a direction key is a menu hotkey. */
@@ -1346,14 +1385,8 @@ boolean androidTouchEvent(SDL_Event *event, rogueEvent *out) {
             } else if (elapsed >= LONG_PRESS_MS) {
                 /* Held long enough — enter inspect mode */
                 state = TOUCH_INSPECTING;
-                int cx, cy;
-                cellFromPixel(px, py, &cx, &cy);
-                out->eventType = MOUSE_ENTERED_CELL;
-                out->param1 = cx;
-                out->param2 = cy;
-                out->shiftKey = false;
-                out->controlKey = false;
-                return true;
+                inspectCellX = inspectCellY = -1;
+                return inspectHover(px, py, out);
             } else if (swipeAllowed()) {
                 if (moved > SWIPE_THRESHOLD_DP * displayDensity) {
                     /* Crossed the swipe threshold: step now, and keep
@@ -1397,14 +1430,7 @@ boolean androidTouchEvent(SDL_Event *event, rogueEvent *out) {
             return logScrollEvent(out);
         } else if (state == TOUCH_INSPECTING && event->tfinger.fingerId == primaryFinger) {
             /* Drag during inspect — emit hover events */
-            int cx, cy;
-            cellFromPixel(px, py, &cx, &cy);
-            out->eventType = MOUSE_ENTERED_CELL;
-            out->param1 = cx;
-            out->param2 = cy;
-            out->shiftKey = false;
-            out->controlKey = false;
-            return true;
+            return inspectHover(px, py, out);
         }
         return false;
 
