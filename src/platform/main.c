@@ -16,7 +16,7 @@ boolean hasGraphics = false;
 enum graphicsModes graphicsMode = TEXT_GRAPHICS;
 boolean isCsvFormat = false;
 
-static void printCommandlineHelp() {
+static void printCommandlineHelp(void) {
     printf("%s",
     "--help         -h          print this help message and exit \n"
     "--version      -V          print the version and exit\n"
@@ -106,6 +106,10 @@ int main(int argc, char *argv[])
     rogue.mode = GAME_MODE_NORMAL;
     rogue.displayStealthRangeMode = false;
     rogue.trueColorMode = false;
+
+    // Brogue PE keeps its own settings and does not build CE's config file code (Config.c).
+    // Since CE 1.16 that code also sets the default playback speed, so set it here instead.
+    rogue.playbackDelayPerTurn = DEFAULT_PLAYBACK_DELAY;
 
     enum graphicsModes initialGraphics = TEXT_GRAPHICS;
 

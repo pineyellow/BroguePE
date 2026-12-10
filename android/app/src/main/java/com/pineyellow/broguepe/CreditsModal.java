@@ -22,7 +22,7 @@ import android.widget.Toast;
 final class CreditsModal {
 
     // The Brogue CE release this port is based on (BROGUE_MAJOR/MINOR/PATCH in Rogue.h).
-    private static final String BROGUE_CE_VERSION = "1.15.1";
+    private static final String BROGUE_CE_VERSION = "1.16.0";
 
     private static final String BROGUE_URL =
         "https://sites.google.com/site/broguegame/";
