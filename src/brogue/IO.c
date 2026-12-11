@@ -2532,8 +2532,8 @@ void nextBrogueEvent(rogueEvent *returnEvent, boolean textInput, boolean colorsD
     if (rogue.playbackMode && !realInputEvenInPlayback) {
         do {
             repeatAgain = false;
-            // The speed picked on the playback controls. Set again every turn, because going
-            // back a depth restarts the recording at the default speed.
+            // The speed picked on the playback controls. The controls only store it, from the
+            // UI thread, so it is applied here, before each turn.
             if (androidPlaybackDelay > 0 && rogue.playbackDelayPerTurn != androidPlaybackDelay) {
                 rogue.playbackDelayPerTurn = androidPlaybackDelay;
                 rogue.playbackDelayThisTurn = androidPlaybackDelay;

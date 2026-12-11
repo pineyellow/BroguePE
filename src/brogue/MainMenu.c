@@ -952,6 +952,9 @@ void mainBrogueJunction(void) {
                     initializeGameVariant();
                     androidWatchingRecording = true;
                     androidPlaybackDelay = 0;
+                    // Each recording starts at the default speed, as the playback controls show.
+                    // Since CE 1.16, initializeRogue() keeps the speed of the last one.
+                    rogue.playbackDelayPerTurn = DEFAULT_PLAYBACK_DELAY;
                     androidForgetDepthArrivals();
 
                     setRenderMode(RENDER_LOADING);
